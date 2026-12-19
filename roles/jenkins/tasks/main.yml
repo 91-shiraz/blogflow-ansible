@@ -24,21 +24,40 @@
     enabled: true
     state: started
 
-- name: Locate Jenkins plugin CLI
-  shell: command -v jenkins-plugin-cli || find /usr/share/jenkins -name jenkins-plugin-cli -type f | head -1
-  register: jenkins_plugin_cli
-  changed_when: false
+- name: Download Jenkins Plugin Installation Manager
+  get_url:
+    url: https://github.com/jenkinsci/plugin-installation-manager-tool/releases/download/2.13.2/jenkins-plugin-manager-2.13.2.jar
+    dest: /opt/jenkins-plugin-manager.jar
+    mode: "0644"
+
+- name: Write required Jenkins plugin list
+  copy:
+    dest: /tmp/jenkins-plugins.txt
+    owner: jenkins
+    group: jenkins
+    mode: "0644"
+    content: |
+      git:latest
+      workflow-aggregator:latest
+      pipeline-model-definition:latest
+      credentials-binding:latest
+      ssh-agent:latest
+      aws-credentials:latest
 
 - name: Install required Jenkins plugins
   command:
     argv:
-      - "{{ jenkins_plugin_cli.stdout }}"
-      - --plugins
-      - git
-      - pipeline-model-definition
-      - credentials-binding
-      - ssh-agent
-      - aws-credentials
-      - -d
+      - sudo
+      - -u
+      - jenkins
+      - java
+      - -jar
+      - /opt/jenkins-plugin-manager.jar
+      - --war
+      - /usr/share/java/jenkins.war
+      - --plugin-download-directory
       - /var/lib/jenkins/plugins
-  when: jenkins_plugin_cli.stdout | length > 0
+      - --plugin-file
+      - /tmp/jenkins-plugins.txt
+  changed_when: true
+  notify: Restart Jenkins
