@@ -1,0 +1,91 @@
+---
+- name: Add Grafana repository key
+  get_url:
+    url: https://apt.grafana.com/gpg.key
+    dest: /usr/share/keyrings/grafana.asc
+    mode: "0644"
+
+- name: Add Grafana repository
+  apt_repository:
+    repo: "deb [signed-by=/usr/share/keyrings/grafana.asc] https://apt.grafana.com stable main"
+    filename: grafana
+    state: present
+
+- name: Install Grafana
+  apt:
+    name: grafana
+    update_cache: true
+    state: present
+
+- name: Configure Grafana admin password
+  ini_file:
+    path: /etc/grafana/grafana.ini
+    section: security
+    option: admin_password
+    value: "{{ grafana_admin_password }}"
+    mode: "0640"
+  no_log: true
+  notify: Restart Grafana
+
+- name: Provision Prometheus datasource
+  copy:
+    dest: /etc/grafana/provisioning/datasources/prometheus.yml
+    mode: "0644"
+    content: |
+      apiVersion: 1
+      datasources:
+        - name: Prometheus
+          uid: prometheus
+          type: prometheus
+          access: proxy
+          url: http://127.0.0.1:9090
+          isDefault: true
+  notify: Restart Grafana
+
+- name: Create Grafana dashboard provisioning directory
+  file:
+    path: /etc/grafana/provisioning/dashboards
+    state: directory
+    owner: root
+    group: grafana
+    mode: "0755"
+
+- name: Create Grafana dashboard files directory
+  file:
+    path: /var/lib/grafana/dashboards
+    state: directory
+    owner: grafana
+    group: grafana
+    mode: "0755"
+
+- name: Provision BlogFlow dashboard provider
+  copy:
+    dest: /etc/grafana/provisioning/dashboards/blogflow.yml
+    mode: "0644"
+    content: |
+      apiVersion: 1
+      providers:
+        - name: BlogFlow
+          orgId: 1
+          folder: BlogFlow
+          type: file
+          disableDeletion: false
+          updateIntervalSeconds: 30
+          options:
+            path: /var/lib/grafana/dashboards
+  notify: Restart Grafana
+
+- name: Install BlogFlow Grafana dashboard
+  copy:
+    src: blogflow-node-dashboard.json
+    dest: /var/lib/grafana/dashboards/blogflow-node-dashboard.json
+    owner: grafana
+    group: grafana
+    mode: "0644"
+  notify: Restart Grafana
+
+- name: Enable and start Grafana
+  systemd:
+    name: grafana-server
+    enabled: true
+    state: started

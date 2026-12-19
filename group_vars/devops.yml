@@ -1,0 +1,8 @@
+---
+node_exporter_targets:
+  - "127.0.0.1:9100"
+  - "CHANGE_ME_FRONTEND_PRIVATE_IP:9100"
+  - "CHANGE_ME_BACKEND_PRIVATE_IP:9100"
+
+prometheus_targets:
+  - "127.0.0.1:9090"

@@ -1,0 +1,39 @@
+---
+- name: Install Prometheus
+  apt:
+    name:
+      - prometheus
+    update_cache: true
+    state: present
+
+- name: Create Prometheus rules directory
+  file:
+    path: /etc/prometheus/rules
+    state: directory
+    owner: root
+    group: prometheus
+    mode: "0755"
+
+- name: Configure BlogFlow alert rules
+  copy:
+    src: blogflow-alerts.yml
+    dest: /etc/prometheus/rules/blogflow-alerts.yml
+    owner: root
+    group: prometheus
+    mode: "0644"
+  notify: Restart Prometheus
+
+- name: Configure Prometheus
+  template:
+    src: prometheus.yml.j2
+    dest: /etc/prometheus/prometheus.yml
+    owner: root
+    group: prometheus
+    mode: "0644"
+  notify: Restart Prometheus
+
+- name: Enable and start Prometheus
+  systemd:
+    name: prometheus
+    enabled: true
+    state: started

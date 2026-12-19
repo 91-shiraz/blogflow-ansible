@@ -1,0 +1,6 @@
+---
+- name: Configure application EC2 node exporters
+  hosts: app
+  become: true
+  roles:
+    - node_exporter

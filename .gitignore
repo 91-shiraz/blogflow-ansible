@@ -1,0 +1,3 @@
+.vault_pass
+*.pem
+group_vars/vault.yml

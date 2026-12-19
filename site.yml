@@ -1,0 +1,10 @@
+---
+- name: Configure DevOps EC2
+  hosts: devops
+  become: true
+  roles:
+    - common
+    - jenkins
+    - prometheus
+    - grafana
+    - node_exporter

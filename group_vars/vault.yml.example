@@ -1,0 +1,4 @@
+---
+# Copy to vault.yml and encrypt with:
+# ansible-vault encrypt group_vars/vault.yml
+vault_grafana_admin_password: "replace-with-a-generated-password"
