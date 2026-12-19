@@ -10,8 +10,59 @@
       - unzip
       - openjdk-21-jdk
       - awscli
+      - software-properties-common
     update_cache: true
     state: present
+
+- name: Add Ondrej PHP repository
+  apt_repository:
+    repo: ppa:ondrej/php
+    state: present
+
+- name: Install application build runtimes
+  apt:
+    name:
+      - php8.2
+      - php8.2-cli
+      - php8.2-mbstring
+      - php8.2-xml
+      - php8.2-curl
+      - php8.2-mysql
+      - php8.2-zip
+      - php8.2-bcmath
+      - php8.2-intl
+    update_cache: true
+    state: present
+
+- name: Download NodeSource Node.js 22 setup
+  get_url:
+    url: https://deb.nodesource.com/setup_22.x
+    dest: /tmp/nodesource_setup_22.sh
+    mode: "0755"
+
+- name: Configure NodeSource Node.js 22 repository
+  command: bash /tmp/nodesource_setup_22.sh
+  changed_when: true
+
+- name: Install Node.js 22
+  apt:
+    name: nodejs
+    update_cache: true
+    state: present
+
+- name: Download Composer PHAR
+  get_url:
+    url: https://getcomposer.org/download/latest-stable/composer.phar
+    dest: /opt/composer.phar
+    mode: "0755"
+
+- name: Install Composer wrapper
+  copy:
+    dest: /usr/local/bin/composer
+    mode: "0755"
+    content: |
+      #!/usr/bin/env bash
+      exec /usr/bin/php8.2 /opt/composer.phar "$@"
 
 - name: Check swap
   command: swapon --show --noheadings
