@@ -43,6 +43,7 @@
       credentials-binding:latest
       ssh-agent:latest
       aws-credentials:latest
+      matrix-auth:latest
 
 - name: Install required Jenkins plugins
   command:
