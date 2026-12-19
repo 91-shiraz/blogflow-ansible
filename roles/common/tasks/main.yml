@@ -8,9 +8,38 @@
       - gnupg
       - jq
       - unzip
-      - openjdk-17-jdk
+      - openjdk-21-jdk
       - awscli
     update_cache: true
+    state: present
+
+- name: Check swap
+  command: swapon --show --noheadings
+  register: swap_state
+  changed_when: false
+
+- name: Create 2GB swap file
+  command: fallocate -l 2G /swapfile
+  when: swap_state.stdout | length == 0
+
+- name: Set swap file permissions
+  file:
+    path: /swapfile
+    mode: "0600"
+  when: swap_state.stdout | length == 0
+
+- name: Format swap file
+  command: mkswap /swapfile
+  when: swap_state.stdout | length == 0
+
+- name: Enable swap file
+  command: swapon /swapfile
+  when: swap_state.stdout | length == 0
+
+- name: Persist swap file
+  lineinfile:
+    path: /etc/fstab
+    line: "/swapfile none swap sw 0 0"
     state: present
 
 - name: Check Terraform installation
