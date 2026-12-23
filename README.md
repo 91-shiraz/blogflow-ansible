@@ -1,58 +1,51 @@
 # BlogFlow Ansible
 
-This repository configures the DevOps EC2 and application EC2 node exporters.
+Ansible playbooks for provisioning the BlogFlow DevOps host and application monitoring agents.
 
-## Roles
+## Overview
 
-- `common`: base packages, Java, Git, AWS CLI and Terraform
-- `jenkins`: Jenkins service and required plugins
-- `prometheus`: Prometheus service and scrape configuration
-- `grafana`: Grafana service and Prometheus datasource provisioning
-- `node_exporter`: node_exporter service
+This repository automates configuration of:
+
+- **DevOps host**: common packages, Jenkins, Prometheus, Grafana
+- **Application hosts**: Node Exporter
+
+## Repository Structure
+
+- `inventory/` - environment inventories
+- `group_vars/` - group variables and vault example
+- `roles/` - Ansible roles (`common`, `jenkins`, `prometheus`, `grafana`, `node_exporter`)
+- `site.yml` - DevOps host playbook
+- `app.yml` - application host playbook
 
 ## Prerequisites
 
-- Ansible installed locally
-- SSH access to the DevOps and application EC2s
-- Inventory hosts replaced in `inventory/dev`
-- Grafana password supplied securely
+- Ansible installed on the control machine
+- SSH access to managed hosts
+- Inventory values updated for your environment
+- Required secrets provided securely (Ansible Vault or CI secret injection)
 
-## Configure secrets
+## Secrets
 
-Create an encrypted Vault file:
+Do not commit real credentials. Use the provided example as a template:
 
 ```bash
 cp group_vars/vault.yml.example group_vars/vault.yml
 ansible-vault encrypt group_vars/vault.yml
 ```
 
-Or pass `-e grafana_admin_password=<generated-password>` from an out-of-repository secure source.
-Do not commit the real password.
+Alternatively, pass sensitive values at runtime from a secure secret store.
 
-## Run
+## Usage
 
-Replace `CHANGE_ME` inventory targets and private IP targets before running.
+Update inventory and target values, then run:
 
 ```bash
 ansible-playbook -i inventory/dev site.yml --ask-vault-pass
 ansible-playbook -i inventory/dev app.yml --ask-vault-pass
 ```
 
-## Idempotency
+## Notes
 
-Run the DevOps playbook twice and review `changed=`:
-
-```bash
-ansible-playbook -i inventory/dev site.yml --ask-vault-pass
-```
-
-Package-manager and service tasks should be converged after the first run. Configuration-specific differences should be explained in the submission if a rerun reports changes.
-
-## Monitoring
-
-- Prometheus is configured with Prometheus itself and static node_exporter targets.
-- `roles/prometheus/files/blogflow-alerts.yml` contains the `InstanceDown` alert.
-- Grafana provisions the Prometheus datasource and `BlogFlow Node Monitoring` dashboard automatically.
-- Dashboard JSON is stored in `roles/grafana/files/blogflow-node-dashboard.json`.
-
-Set `node_exporter_targets` in `group_vars/devops.yml` to the DevOps, frontend and backend private IP addresses plus port `9100`.
+- Prometheus is configured with static scrape targets defined in `group_vars/devops.yml`.
+- Grafana datasource and dashboard provisioning are managed by the Grafana role.
+- Review changes with `--check --diff` before applying to shared environments.
