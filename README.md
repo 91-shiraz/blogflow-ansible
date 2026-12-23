@@ -9,6 +9,33 @@ This repository automates configuration of:
 - **DevOps host**: common packages, Jenkins, Prometheus, Grafana
 - **Application hosts**: Node Exporter
 
+## Architecture
+
+```mermaid
+flowchart LR
+    C[Ansible Control Node] -->|site.yml| D[DevOps EC2]
+    C -->|app.yml| F[Frontend EC2]
+    C -->|app.yml| B[Backend EC2]
+
+    subgraph D[DevOps EC2]
+      J[Jenkins]
+      P[Prometheus]
+      G[Grafana]
+      N1[Node Exporter]
+    end
+    subgraph F[Frontend EC2]
+      N2[Node Exporter]
+    end
+    subgraph B[Backend EC2]
+      N3[Node Exporter]
+    end
+
+    P -->|scrape metrics| N1
+    P -->|scrape metrics| N2
+    P -->|scrape metrics| N3
+    G -->|datasource| P
+```
+
 ## Repository Structure
 
 - `inventory/` - environment inventories
